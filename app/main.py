@@ -24,7 +24,12 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="User Registration API", lifespan=lifespan)
+    app = FastAPI(
+        title=settings.app_name,
+        version=settings.app_version,
+        debug=settings.debug,
+        lifespan=lifespan,
+    )
 
     for router in [health_router, registration_router]:
         app.include_router(router, prefix="/api")
