@@ -1,0 +1,41 @@
+name: "Check, test, deploy production and create a Github release"
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+jobs:
+  check:
+    uses: ./.github/workflows/run_check.yml
+
+  test:
+    uses: ./.github/workflows/run_tests.yml
+
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    needs: [check, test]
+    steps:
+        - name: Checkout repository
+          uses: actions/checkout@v6
+
+        - name: Install uv
+          uses: astral-sh/setup-uv@v7
+          with:
+            version: "latest"
+            enable-cache: true
+
+        # TODO: do deploy to prod here
+
+  github_release:
+    name: "Create GitHub release"
+    runs-on: ubuntu-latest
+    needs: deploy
+    steps:
+        - name: Checkout repository
+          uses: actions/checkout@v6
+
+        - name: Create GitHub release
+          uses: ncipollo/release-action@v1
+          with:
+            token: ${{ secrets.GITHUB_TOKEN }}

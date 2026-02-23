@@ -1,0 +1,15 @@
+name: "Check, test and deploy to staging"
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  check:
+    uses: ./.github/workflows/run_check.yml
+
+  test:
+    uses: ./.github/workflows/run_tests.yml
+
+
+  # TODO: do deploy to staging here
