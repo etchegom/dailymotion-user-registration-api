@@ -37,6 +37,7 @@ services:
   mailer:
     build:
       context: ./mock_mailer
+    container_name: dailymotion-mailer
     ports:
       - "8001:8001"
 
