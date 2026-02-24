@@ -20,7 +20,7 @@ class Settings(BaseSettings):
 
     postgres_user: str = "postgres"
     postgres_password: str = "password"
-    postgres_db: str = "user_registration_db"
+    postgres_db: str = "dailymotion_user_registration"
     postgres_host: str = "localhost"
     postgres_port: int = 5432
 

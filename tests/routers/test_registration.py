@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import pytest
+from faker import Faker
+from fastapi import status
+
+fake = Faker()
+
+
+@pytest.mark.asyncio
+async def test_register_user(async_client):
+    email = fake.email()
+    password = fake.password()
+
+    response = await async_client.post("/api/users/", json={"email": email, "password": password})
+    assert response.status_code == status.HTTP_201_CREATED
+
+    payload = response.json()
+    assert payload["email"] == email
+    assert payload["is_active"] is False
+
+
+@pytest.mark.asyncio
+async def test_register_user_with_existing_email(async_client):
+    email = fake.email()
+    password = fake.password()
+
+    # First registration should succeed
+    response1 = await async_client.post("/api/users/", json={"email": email, "password": password})
+    assert response1.status_code == status.HTTP_201_CREATED
+
+    # Second registration with the same email should fail
+    response2 = await async_client.post("/api/users/", json={"email": email, "password": password})
+    assert response2.status_code == status.HTTP_202_ACCEPTED
+
+
+@pytest.mark.asyncio
+async def test_register_user_with_short_password(async_client):
+    email = fake.email()
+    short_password = "a" * 7  # shorter than minimum length of 8
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": email, "password": short_password},
+    )
+
+    assert response.status_code != status.HTTP_201_CREATED
+    body = response.json()
+
+    detail = body.get("detail", "")
+    if isinstance(detail, list) and detail:
+        detail = " ".join(str(item.get("msg", "")) for item in detail)
+
+    assert "Password must be between 8 and 128 characters long" in str(detail)
+
+
+@pytest.mark.asyncio
+async def test_register_user_with_long_password(async_client):
+    email = fake.email()
+    long_password = "a" * 129  # longer than maximum length of 128
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": email, "password": long_password},
+    )
+
+    assert response.status_code != status.HTTP_201_CREATED
+    body = response.json()
+
+    detail = body.get("detail", "")
+    if isinstance(detail, list) and detail:
+        detail = " ".join(str(item.get("msg", "")) for item in detail)
+
+    assert "Password must be between 8 and 128 characters long" in str(detail)
+
+
+@pytest.mark.asyncio
+async def test_register_user_with_weak_password(async_client):
+    email = fake.email()
+    weak_password = "password"  # does not meet complexity requirements
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": email, "password": weak_password},
+    )
+
+    assert response.status_code != status.HTTP_201_CREATED
+    body = response.json()
+
+    detail = body.get("detail", "")
+    if isinstance(detail, list) and detail:
+        detail = " ".join(str(item.get("msg", "")) for item in detail)
+
+    assert (
+        "Password must contain at least one lowercase letter, one uppercase letter, "
+        "one digit, and one special character." in str(detail)
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "invalid_email",
+    [
+        "notanemail",
+        "missing@domain",
+        "@example.com",
+    ],
+)
+async def test_register_user_with_invalid_email(async_client, invalid_email):
+    password = fake.password()
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": invalid_email, "password": password},
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+    payload = response.json()
+    assert "detail" in payload
+    # Ensure there is a validation error specifically for the email field
+    assert any(
+        isinstance(err, dict)
+        and err.get("loc", [])[-1] == "email"
+        and "email" in err.get("msg", "").lower()
+        for err in payload["detail"]
+    )
