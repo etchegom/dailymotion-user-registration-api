@@ -13,14 +13,14 @@ from app.settings import settings
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    database = Database(settings.database_url)
-    await database.connect()
-    await run_migrations(database)
-    app.state.database = database
+    db = Database(settings.database_url)
+    await db.connect()
+    await run_migrations(db)
+    app.state.database = db
     try:
         yield
     finally:
-        await database.close()
+        await db.close()
 
 
 def create_app() -> FastAPI:
