@@ -3,16 +3,22 @@ from __future__ import annotations
 import pytest
 from faker import Faker
 from fastapi import status
+from httpx import Response
+
+from app.settings import settings
 
 fake = Faker()
 
 
 @pytest.mark.asyncio
-async def test_register_user(async_client):
+async def test_register_user(async_client, respx_mock):
+    respx_mock.post(settings.email_api_url).mock(return_value=Response(200))
+
     email = fake.email()
-    password = fake.password()
+    password = fake.password(special_chars=True, digits=True, upper_case=True, lower_case=True)
 
     response = await async_client.post("/api/users/", json={"email": email, "password": password})
+
     assert response.status_code == status.HTTP_201_CREATED
 
     payload = response.json()
@@ -21,7 +27,9 @@ async def test_register_user(async_client):
 
 
 @pytest.mark.asyncio
-async def test_register_user_with_existing_email(async_client):
+async def test_register_user_with_existing_email(async_client, respx_mock):
+    respx_mock.post(settings.email_api_url).mock(return_value=Response(200))
+
     email = fake.email()
     password = fake.password()
 
