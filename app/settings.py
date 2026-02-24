@@ -16,6 +16,8 @@ class Settings(BaseSettings):
     app_name: str = "User Registration API"
     app_version: str = __version__
 
+    debug: bool = True
+
     postgres_user: str = "postgres"
     postgres_password: str = "password"
     postgres_db: str = "user_registration_db"
@@ -25,7 +27,7 @@ class Settings(BaseSettings):
     @property
     def database_url(self) -> str:
         return (
-            f"postgresql+asyncpg://{self.postgres_user}:"
+            f"postgresql://{self.postgres_user}:"
             f"{self.postgres_password}@"
             f"{self.postgres_host}:"
             f"{self.postgres_port}/"
