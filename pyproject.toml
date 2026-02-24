@@ -4,6 +4,9 @@ version = "0.1.0"
 description = "Dailymotion - User Registration API"
 readme = "README.md"
 requires-python = ">=3.12"
+authors = [
+    { name = "Matthieu Etchegoyen", email = "etchegom@gmail.com" },
+]
 
 dependencies = [
     "asgi-lifespan>=2.1.0",
