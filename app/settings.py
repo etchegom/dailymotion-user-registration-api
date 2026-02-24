@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     postgres_host: str = "localhost"
     postgres_port: int = 5432
 
-    email_api_url: str
+    email_api_url: str = "http://localhost:8001/send"
     email_api_timeout_seconds: int = 5
 
     @property
