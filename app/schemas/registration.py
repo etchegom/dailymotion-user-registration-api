@@ -7,7 +7,11 @@ from pydantic import Field
 
 class RegisterUserRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    password: str = Field(
+        min_length=8,
+        max_length=128,
+        regex=r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).+$",
+    )
 
 
 class RegisterUserResponse(BaseModel):
