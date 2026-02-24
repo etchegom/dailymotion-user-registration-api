@@ -11,10 +11,10 @@ class EmailRequest(BaseModel):
     body: str
 
 
-app = FastAPI(title="Mock Mailer")
+mailer = FastAPI(title="Mock Mailer")
 
 
-@app.post("/send")
+@mailer.post("/send")
 async def send_email(payload: EmailRequest) -> dict[str, str]:
     print(f"[mock-mailer] to={payload.to} subject={payload.subject} body={payload.body}")
     return {"status": "sent"}

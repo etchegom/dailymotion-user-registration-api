@@ -27,11 +27,11 @@ async def test_register_user_with_existing_email(async_client):
 
     # First registration should succeed
     response1 = await async_client.post("/api/users/", json={"email": email, "password": password})
-    assert response1.status_code == status.HTTP_201_CREATED
+    assert response1.status_code == status.HTTP_201_CREATED, response1.text
 
     # Second registration with the same email should fail
     response2 = await async_client.post("/api/users/", json={"email": email, "password": password})
-    assert response2.status_code == status.HTTP_202_ACCEPTED
+    assert response2.status_code == status.HTTP_202_ACCEPTED, response2.text
 
 
 @pytest.mark.asyncio
