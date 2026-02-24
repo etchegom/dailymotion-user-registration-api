@@ -75,6 +75,29 @@ async def test_register_user_with_long_password(async_client):
 
 
 @pytest.mark.asyncio
+async def test_register_user_with_weak_password(async_client):
+    email = fake.email()
+    weak_password = "password"  # does not meet complexity requirements
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": email, "password": weak_password},
+    )
+
+    assert response.status_code != status.HTTP_201_CREATED
+    body = response.json()
+
+    detail = body.get("detail", "")
+    if isinstance(detail, list) and detail:
+        detail = " ".join(str(item.get("msg", "")) for item in detail)
+
+    assert (
+        "Password must contain at least one lowercase letter, one uppercase letter, "
+        "one digit, and one special character." in str(detail)
+    )
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "invalid_email",
     [
