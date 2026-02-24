@@ -5,9 +5,6 @@ defaults:
   run:
     shell: bash
 
-# env:
-#   DATABASE_URL: postgres://postgres:password@db:5432/dailymotion_user_registration
-
 jobs:
   test:
     name: Test
