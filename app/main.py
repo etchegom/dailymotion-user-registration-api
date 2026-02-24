@@ -3,9 +3,12 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi import Request
+from fastapi.responses import JSONResponse
 
 from app.db.migrations import run_migrations
 from app.db.pool import Database
+from app.exceptions import AppError
 from app.routers import health_router
 from app.routers import registration_router
 from app.settings import settings
@@ -23,6 +26,14 @@ async def lifespan(app: FastAPI):
         await db.close()
 
 
+def add_exception_handlers(app: FastAPI) -> None:
+    @app.exception_handler(AppError)
+    async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code, content={"detail": exc.message, "code": exc.code}
+        )
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
@@ -33,6 +44,8 @@ def create_app() -> FastAPI:
 
     for router in [health_router, registration_router]:
         app.include_router(router, prefix="/api")
+
+    add_exception_handlers(app)
 
     return app
 

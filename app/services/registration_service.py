@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from app.exceptions import UserAlreadyExistsError
 from app.security import generate_activation_code
 from app.security import hash_password
 from app.services.models import User
@@ -13,8 +14,7 @@ class RegistrationService:
     async def register_user(self, email: str, password: str) -> User:
         user = await self._user_repository.get_user_by_email(email)
         if user is not None:
-            # TODO: use a custom exception and handle it properly in the router to return a 400 Bad Request with a proper error message
-            raise ValueError("User with this email already exists")
+            raise UserAlreadyExistsError()
 
         password_hash = hash_password(password)
 
