@@ -25,6 +25,7 @@ from pwdlib import PasswordHash
 #
 # See the pwdlib and Argon2 documentation for recommended parameter ranges:
 # https://pwdlib.readthedocs.io/ and https://argon2-cffi.readthedocs.io/
+
 password_hash = PasswordHash.recommended()
 
 

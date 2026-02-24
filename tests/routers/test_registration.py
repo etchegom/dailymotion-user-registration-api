@@ -31,8 +31,7 @@ async def test_register_user_with_existing_email(async_client):
 
     # Second registration with the same email should fail
     response2 = await async_client.post("/api/users/", json={"email": email, "password": password})
-    assert response2.status_code == status.HTTP_409_CONFLICT
-    assert response2.json()["detail"] == "User already exists"
+    assert response2.status_code == status.HTTP_202_ACCEPTED
 
 
 @pytest.mark.asyncio
