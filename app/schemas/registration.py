@@ -1,17 +1,31 @@
 from __future__ import annotations
 
+import re
+
 from pydantic import BaseModel
 from pydantic import EmailStr
-from pydantic import Field
+from pydantic import field_validator
+
+PASSWORD_PATTERN = re.compile(r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).+$")
 
 
 class RegisterUserRequest(BaseModel):
     email: EmailStr
-    password: str = Field(
-        min_length=8,
-        max_length=128,
-        regex=r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).+$",
-    )
+    password: str
+
+    @field_validator("password")
+    @classmethod
+    def password_complexity(cls, v: str) -> str:
+        # check password length here
+        if len(v) < 8 or len(v) > 128:
+            raise ValueError("Password must be between 8 and 128 characters long.")
+
+        if not PASSWORD_PATTERN.match(v):
+            raise ValueError(
+                "Password must contain at least one lowercase letter, one uppercase "
+                "letter, one digit, and one special character."
+            )
+        return v
 
 
 class RegisterUserResponse(BaseModel):

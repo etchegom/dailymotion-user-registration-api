@@ -46,16 +46,12 @@ async def test_register_user_with_short_password(async_client):
 
     assert response.status_code != status.HTTP_201_CREATED
     body = response.json()
-    # Ensure an error related to password length is returned
+
     detail = body.get("detail", "")
     if isinstance(detail, list) and detail:
-        # FastAPI/Pydantic-style validation errors
         detail = " ".join(str(item.get("msg", "")) for item in detail)
 
-    print(">" * 200)
-    print(detail)
-
-    assert "should have at most 128" in str(detail).lower()
+    assert "Password must be between 8 and 128 characters long" in str(detail)
 
 
 @pytest.mark.asyncio
@@ -70,16 +66,12 @@ async def test_register_user_with_long_password(async_client):
 
     assert response.status_code != status.HTTP_201_CREATED
     body = response.json()
-    # Ensure an error related to password length is returned
+
     detail = body.get("detail", "")
     if isinstance(detail, list) and detail:
-        # FastAPI/Pydantic-style validation errors
         detail = " ".join(str(item.get("msg", "")) for item in detail)
 
-    print(">" * 200)
-    print(detail)
-
-    assert "password" in str(detail).lower()
+    assert "Password must be between 8 and 128 characters long" in str(detail)
 
 
 @pytest.mark.asyncio
