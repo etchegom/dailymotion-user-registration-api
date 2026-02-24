@@ -18,3 +18,12 @@ class UserAlreadyExistsError(AppError):
             message="Registration initiated, please check your email",
             status_code=status.HTTP_202_ACCEPTED,
         )
+
+
+class MailerServiceError(AppError):
+    def __init__(self) -> None:
+        super().__init__(
+            code="mailer_service_error",
+            message="Mailer service error",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )

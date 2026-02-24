@@ -26,12 +26,13 @@ class RegistrationService:
         password_hash = hash_password(password)
         activation_code = generate_activation_code()
 
-        user = await self._user_repository.create_user(
-            email=email,
-            password_hash=password_hash,
-            activation_code=activation_code,
-        )
-
-        await self._email_gateway.send_activation_code(email=email, code=activation_code)
+        async with self._user_repository.transaction() as conn:
+            user = await self._user_repository.create_user(
+                email=email,
+                password_hash=password_hash,
+                activation_code=activation_code,
+                conn=conn,
+            )
+            await self._email_gateway.send_activation_code(email=email, code=activation_code)
 
         return user

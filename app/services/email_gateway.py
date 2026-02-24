@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import httpx
 
+from app.exceptions import MailerServiceError
+
 
 class EmailGateway:
     def __init__(self, url: str, timeout_seconds: int):
@@ -16,4 +18,8 @@ class EmailGateway:
         }
         async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
             response = await client.post(self._url, json=payload)
-            response.raise_for_status()
+
+            try:
+                response.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                raise MailerServiceError() from exc
