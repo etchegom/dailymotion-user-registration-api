@@ -26,8 +26,7 @@ class UserRepository:
         FROM users
         WHERE email = $1
         """
-        async with self._db_pool.acquire() as conn:
-            row = await conn.fetchrow(query, email)
+        row = await self._db_pool.fetchrow(query, email)
         if row is None:
             return None
         return User(**dict(row))
@@ -46,9 +45,6 @@ class UserRepository:
         VALUES ($1, $2, $3, $4, FALSE)
         RETURNING id, email, password_hash, activation_code, code_created_at, is_active
         """
-        if conn is not None:
-            row = await conn.fetchrow(query, email, password_hash, activation_code, now)
-        else:
-            async with self._db_pool.acquire() as conn:
-                row = await conn.fetchrow(query, email, password_hash, activation_code, now)
+        executor = conn or self._db_pool
+        row = await executor.fetchrow(query, email, password_hash, activation_code, now)
         return User(**dict(row))
