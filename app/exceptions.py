@@ -15,6 +15,6 @@ class UserAlreadyExistsError(AppError):
     def __init__(self) -> None:
         super().__init__(
             code="user_already_exists",
-            message="User already exists",
-            status_code=status.HTTP_409_CONFLICT,
+            message="Registration initiated, please check your email",
+            status_code=status.HTTP_202_ACCEPTED,
         )

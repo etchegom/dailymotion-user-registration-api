@@ -33,3 +33,33 @@ async def test_register_user_with_existing_email(async_client):
     response2 = await async_client.post("/api/users/", json={"email": email, "password": password})
     assert response2.status_code == status.HTTP_409_CONFLICT
     assert response2.json()["detail"] == "User already exists"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "invalid_email",
+    [
+        "notanemail",
+        "missing@domain",
+        "@example.com",
+    ],
+)
+async def test_register_user_with_invalid_email(async_client, invalid_email):
+    password = fake.password()
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": invalid_email, "password": password},
+    )
+
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+
+    payload = response.json()
+    assert "detail" in payload
+    # Ensure there is a validation error specifically for the email field
+    assert any(
+        isinstance(err, dict)
+        and err.get("loc", [])[-1] == "email"
+        and "email" in err.get("msg", "").lower()
+        for err in payload["detail"]
+    )
