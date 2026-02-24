@@ -8,6 +8,7 @@ from datetime import datetime
 class User:
     id: int
     email: str
+    # TODO: is password_hash useless?
     password_hash: str
     activation_code: str
     code_created_at: datetime

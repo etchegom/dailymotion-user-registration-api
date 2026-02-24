@@ -51,7 +51,11 @@ async def test_register_user_with_short_password(async_client):
     if isinstance(detail, list) and detail:
         # FastAPI/Pydantic-style validation errors
         detail = " ".join(str(item.get("msg", "")) for item in detail)
-    assert "password" in str(detail).lower()
+
+    print(">" * 200)
+    print(detail)
+
+    assert "should have at most 128" in str(detail).lower()
 
 
 @pytest.mark.asyncio
@@ -71,6 +75,10 @@ async def test_register_user_with_long_password(async_client):
     if isinstance(detail, list) and detail:
         # FastAPI/Pydantic-style validation errors
         detail = " ".join(str(item.get("msg", "")) for item in detail)
+
+    print(">" * 200)
+    print(detail)
+
     assert "password" in str(detail).lower()
 
 
