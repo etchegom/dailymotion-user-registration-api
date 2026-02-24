@@ -3,17 +3,24 @@ from __future__ import annotations
 import pytest
 from faker import Faker
 from fastapi import status
+from httpx import Response
+
+from app.services.user_repository import UserRepository
+from app.settings import settings
 
 fake = Faker()
 
 
 @pytest.mark.asyncio
-async def test_register_user(async_client):
+async def test_register_user(async_client, respx_mock):
+    respx_mock.post(settings.email_api_url).mock(return_value=Response(200))
+
     email = fake.email()
-    password = fake.password()
+    password = fake.password(special_chars=True, digits=True, upper_case=True, lower_case=True)
 
     response = await async_client.post("/api/users/", json={"email": email, "password": password})
-    assert response.status_code == status.HTTP_201_CREATED
+
+    assert response.status_code == status.HTTP_201_CREATED, response.text
 
     payload = response.json()
     assert payload["email"] == email
@@ -21,17 +28,34 @@ async def test_register_user(async_client):
 
 
 @pytest.mark.asyncio
-async def test_register_user_with_existing_email(async_client):
+async def test_register_user_with_existing_email(async_client, respx_mock):
+    respx_mock.post(settings.email_api_url).mock(return_value=Response(200))
+
     email = fake.email()
     password = fake.password()
 
     # First registration should succeed
     response1 = await async_client.post("/api/users/", json={"email": email, "password": password})
-    assert response1.status_code == status.HTTP_201_CREATED
+    assert response1.status_code == status.HTTP_201_CREATED, response1.text
 
     # Second registration with the same email should fail
     response2 = await async_client.post("/api/users/", json={"email": email, "password": password})
-    assert response2.status_code == status.HTTP_202_ACCEPTED
+    assert response2.status_code == status.HTTP_202_ACCEPTED, response2.text
+
+
+@pytest.mark.asyncio
+async def test_register_user_with_mailer_error(app, async_client, respx_mock):
+    respx_mock.post(settings.email_api_url).mock(return_value=Response(500))
+
+    email = fake.email()
+    password = fake.password()
+
+    response = await async_client.post("/api/users/", json={"email": email, "password": password})
+
+    assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+
+    user = await UserRepository(app.state.database.pool).get_user_by_email(email)
+    assert user is None, "User should not be created if email sending fails"
 
 
 @pytest.mark.asyncio

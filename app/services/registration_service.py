@@ -3,13 +3,19 @@ from __future__ import annotations
 from app.exceptions import UserAlreadyExistsError
 from app.security import generate_activation_code
 from app.security import hash_password
+from app.services.email_gateway import EmailGateway
 from app.services.models import User
 from app.services.user_repository import UserRepository
 
 
 class RegistrationService:
-    def __init__(self, user_repository: UserRepository):
+    def __init__(
+        self,
+        user_repository: UserRepository,
+        email_gateway: EmailGateway,
+    ):
         self._user_repository = user_repository
+        self._email_gateway = email_gateway
 
     async def register_user(self, email: str, password: str) -> User:
         user = await self._user_repository.get_user_by_email(email)
@@ -18,13 +24,15 @@ class RegistrationService:
             raise UserAlreadyExistsError()
 
         password_hash = hash_password(password)
+        activation_code = generate_activation_code()
 
-        user = await self._user_repository.create_user(
-            email=email,
-            password_hash=password_hash,
-            activation_code=generate_activation_code(),
-        )
-
-        # TODO: Send activation email with the activation code here
+        async with self._user_repository.transaction() as conn:
+            user = await self._user_repository.create_user(
+                email=email,
+                password_hash=password_hash,
+                activation_code=activation_code,
+                conn=conn,
+            )
+            await self._email_gateway.send_activation_code(email=email, code=activation_code)
 
         return user

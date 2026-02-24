@@ -1,0 +1,13 @@
+flowchart LR
+    Client[Client curl/frontend]
+    API[FastAPI API]
+    Service[RegistrationService business rules]
+    Repo[UserRepository SQL]
+    DB[(PostgreSQL)]
+    Email[Third-party Email HTTP API]
+
+    Client --> API
+    API --> Service
+    Service --> Repo
+    Repo --> DB
+    Service --> Email

@@ -34,5 +34,12 @@ services:
     ports:
       - "8000:8000"
 
+  mailer:
+    build:
+      context: ./mock_mailer
+    container_name: dailymotion-mailer
+    ports:
+      - "8001:8001"
+
 volumes:
   pg_data:
