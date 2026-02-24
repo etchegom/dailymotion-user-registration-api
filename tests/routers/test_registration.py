@@ -36,6 +36,46 @@ async def test_register_user_with_existing_email(async_client):
 
 
 @pytest.mark.asyncio
+async def test_register_user_with_short_password(async_client):
+    email = fake.email()
+    short_password = "a" * 7  # shorter than minimum length of 8
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": email, "password": short_password},
+    )
+
+    assert response.status_code != status.HTTP_201_CREATED
+    body = response.json()
+    # Ensure an error related to password length is returned
+    detail = body.get("detail", "")
+    if isinstance(detail, list) and detail:
+        # FastAPI/Pydantic-style validation errors
+        detail = " ".join(str(item.get("msg", "")) for item in detail)
+    assert "password" in str(detail).lower()
+
+
+@pytest.mark.asyncio
+async def test_register_user_with_long_password(async_client):
+    email = fake.email()
+    long_password = "a" * 129  # longer than maximum length of 128
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": email, "password": long_password},
+    )
+
+    assert response.status_code != status.HTTP_201_CREATED
+    body = response.json()
+    # Ensure an error related to password length is returned
+    detail = body.get("detail", "")
+    if isinstance(detail, list) and detail:
+        # FastAPI/Pydantic-style validation errors
+        detail = " ".join(str(item.get("msg", "")) for item in detail)
+    assert "password" in str(detail).lower()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "invalid_email",
     [
