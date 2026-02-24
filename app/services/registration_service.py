@@ -14,6 +14,7 @@ class RegistrationService:
     async def register_user(self, email: str, password: str) -> User:
         user = await self._user_repository.get_user_by_email(email)
         if user is not None:
+            # TODO: implement logging (+ sentry ?)
             raise UserAlreadyExistsError()
 
         password_hash = hash_password(password)
@@ -25,4 +26,5 @@ class RegistrationService:
         )
 
         # TODO: Send activation email with the activation code here
+
         return user

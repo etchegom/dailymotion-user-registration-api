@@ -12,6 +12,9 @@ from app.services.registration_service import RegistrationService
 router = APIRouter(prefix="/users", tags=["registration"])
 
 
+# TODO: implement rate limiting to prevent abuse of the registration endpoint
+
+
 @router.post("/", response_model=RegisterUserResponse, status_code=status.HTTP_201_CREATED)
 async def register_user(
     body: RegisterUserRequest,
