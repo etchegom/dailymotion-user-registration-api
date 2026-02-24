@@ -7,7 +7,7 @@ from fastapi import status
 @pytest.mark.asyncio
 async def test_register_user(async_client):
     response = await async_client.post(
-        "/api/users/", json={"email": "anakin@jedi.com", "password": "strongpassword"}
+        "/api/users/", json={"email": "anakin@jedi.com", "password": "StrongPass123!"}
     )
     assert response.status_code == status.HTTP_201_CREATED
     data = response.json()
