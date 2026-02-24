@@ -1,13 +1,12 @@
+start:
+	@docker compose up -d --build
 
+stop:
+	@docker compose down
 
 test:
 	@uv run pytest tests/ -v
 
-
-
-#
-# Pre-commit commands
-#
 precommit:
 	@uv run pre-commit run --all-files
 
