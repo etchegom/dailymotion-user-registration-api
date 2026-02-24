@@ -1,0 +1,13 @@
+flowchart LR
+    Client[Client]\n(curl / frontend)
+    API[FastAPI API]\n(app.main)
+    Service[RegistrationService]\n(business rules)
+    Repo[UserRepository]\n(asyncpg SQL)
+    DB[(PostgreSQL)]
+    Email[Third-party Email HTTP API]\n(mock_mailer)
+
+    Client --> API
+    API --> Service
+    Service --> Repo
+    Repo --> DB
+    Service --> Email

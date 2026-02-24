@@ -34,5 +34,11 @@ services:
     ports:
       - "8000:8000"
 
+  mailer:
+    build:
+      context: ./mock_mailer
+    ports:
+      - "8081:8081"
+
 volumes:
   pg_data:
