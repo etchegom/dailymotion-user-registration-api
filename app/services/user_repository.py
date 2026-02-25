@@ -48,3 +48,11 @@ class UserRepository:
         executor = conn or self._db_pool
         row = await executor.fetchrow(query, email, password_hash, activation_code, now)
         return User(**dict(row))
+
+    async def activate_user(self, user_id: int) -> None:
+        query = """
+        UPDATE users
+        SET is_active = TRUE
+        WHERE id = $1
+        """
+        await self._db_pool.execute(query, user_id)

@@ -36,3 +36,21 @@ class InvalidCredentialsError(AppError):
             message="Invalid email or password",
             status_code=status.HTTP_401_UNAUTHORIZED,
         )
+
+
+class InvalidActivationCodeError(AppError):
+    def __init__(self) -> None:
+        super().__init__(
+            code="invalid_activation_code",
+            message="Invalid activation code",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
+
+class ActivationCodeExpiredError(AppError):
+    def __init__(self) -> None:
+        super().__init__(
+            code="activation_code_expired",
+            message="Activation code has expired",
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )

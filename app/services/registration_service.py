@@ -1,5 +1,11 @@
 from __future__ import annotations
 
+from datetime import datetime
+from datetime import timedelta
+from datetime import timezone
+
+from app.exceptions import ActivationCodeExpiredError
+from app.exceptions import InvalidActivationCodeError
 from app.exceptions import InvalidCredentialsError
 from app.exceptions import UserAlreadyExistsError
 from app.security import check_password
@@ -15,9 +21,11 @@ class RegistrationService:
         self,
         user_repository: UserRepository,
         email_gateway: EmailGateway,
+        code_ttl_seconds: int,
     ):
         self._user_repository = user_repository
         self._email_gateway = email_gateway
+        self._code_ttl_seconds = code_ttl_seconds
 
     async def register_user(self, email: str, password: str) -> User:
         user = await self._user_repository.get_user_by_email(email)
@@ -44,4 +52,14 @@ class RegistrationService:
         if user is None or not check_password(password, user.password_hash):
             raise InvalidCredentialsError()
 
-        # TODO: to finish
+        if user.is_active:
+            return
+
+        if user.activation_code != code:
+            raise InvalidActivationCodeError()
+
+        age = datetime.now(timezone.utc) - user.code_created_at
+        if age > timedelta(seconds=self._code_ttl_seconds):
+            raise ActivationCodeExpiredError()
+
+        await self._user_repository.activate_user(user.id)

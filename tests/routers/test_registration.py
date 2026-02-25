@@ -164,7 +164,7 @@ async def test_register_user_with_invalid_email(async_client, invalid_email):
         json={"email": invalid_email, "password": password},
     )
 
-    assert response.status_code == status.HTTP_422_UNPROCESSABLE_ENTITY
+    assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
     payload = response.json()
     assert "detail" in payload
@@ -175,3 +175,28 @@ async def test_register_user_with_invalid_email(async_client, invalid_email):
         and "email" in err.get("msg", "").lower()
         for err in payload["detail"]
     )
+
+
+@pytest.mark.asyncio
+async def test_register_user_invalid_code(async_client, respx_mock):
+    respx_mock.post(settings.email_api_url).mock(return_value=Response(200))
+
+    email = fake.email()
+    password = fake.password(special_chars=True, digits=True, upper_case=True, lower_case=True)
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": email, "password": password},
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+
+    response = await async_client.post(
+        "/api/users/activate",
+        json={"code": "wrongcode"},
+        headers={"Authorization": build_basic_auth(email, password)},
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    payload = response.json()
+    assert payload["detail"] == "Invalid activation code"

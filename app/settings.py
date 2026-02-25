@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     email_api_url: str = "http://localhost:8001/send"
     email_api_timeout_seconds: int = 5
 
+    code_ttl_seconds: int = 60
+
     @property
     def database_url(self) -> str:
         return (
