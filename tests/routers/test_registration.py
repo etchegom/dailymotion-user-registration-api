@@ -3,10 +3,14 @@ from __future__ import annotations
 import base64
 import json
 import re
+from datetime import datetime
+from datetime import timedelta
+from datetime import timezone
 
 import pytest
 from faker import Faker
 from fastapi import status
+from freezegun import freeze_time
 from httpx import Response
 
 from app.services.user_repository import UserRepository
@@ -18,6 +22,15 @@ fake = Faker()
 def build_basic_auth(email: str, password: str) -> str:
     token = base64.b64encode(f"{email}:{password}".encode("utf-8")).decode("utf-8")
     return f"Basic {token}"
+
+
+def extract_activation_code(email_request) -> str:
+    # Extract code from email body "Your activation code is 1234"
+    email_body = json.loads(email_request.content)["body"]
+    match = re.search(r"\d{4}", email_body)
+    if not match:
+        raise ValueError("Activation code not found in email body")
+    return match.group()
 
 
 @pytest.mark.asyncio
@@ -37,10 +50,7 @@ async def test_register_user_flow_successful(async_client, respx_mock):
     assert payload["email"] == email
     assert payload["is_active"] is False
 
-    # Extract code from email body "Your activation code is 1234"
-    email_request = respx_mock.calls.last.request
-    email_body = json.loads(email_request.content)["body"]
-    activation_code = re.search(r"\d{4}", email_body).group()
+    activation_code = extract_activation_code(respx_mock.calls.last.request)
 
     response = await async_client.post(
         "/api/users/activate",
@@ -200,3 +210,31 @@ async def test_register_user_invalid_code(async_client, respx_mock):
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     payload = response.json()
     assert payload["detail"] == "Invalid activation code"
+
+
+@pytest.mark.asyncio
+async def test_register_user_expired_code(async_client, respx_mock):
+    respx_mock.post(settings.email_api_url).mock(return_value=Response(200))
+
+    email = fake.email()
+    password = fake.password(special_chars=True, digits=True, upper_case=True, lower_case=True)
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": email, "password": password},
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+
+    activation_code = extract_activation_code(respx_mock.calls.last.request)
+
+    now = datetime.now(timezone.utc)
+    with freeze_time(now + timedelta(seconds=settings.code_ttl_seconds + 1)):
+        response = await async_client.post(
+            "/api/users/activate",
+            json={"code": activation_code},
+            headers={"Authorization": build_basic_auth(email, password)},
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        payload = response.json()
+        assert payload["detail"] == "Activation code has expired"
