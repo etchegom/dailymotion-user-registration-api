@@ -239,3 +239,36 @@ async def test_register_user_expired_code(async_client, respx_mock):
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         payload = response.json()
         assert payload["detail"] == "Activation code has expired"
+
+
+@pytest.mark.asyncio
+async def test_resend_activation_code_successful(app, async_client, respx_mock):
+    respx_mock.post(settings.email_api_url).mock(return_value=Response(200))
+
+    email = fake.email()
+    password = fake.password(special_chars=True, digits=True, upper_case=True, lower_case=True)
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": email, "password": password},
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+
+    user = await UserRepository(app.state.database.pool).get_user_by_email(email)
+    first_code_created_at = user.code_created_at
+    first_activation_code = user.activation_code
+
+    response = await async_client.post(
+        "/api/users/resend-activation",
+        headers={"Authorization": build_basic_auth(email, password)},
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+
+    user = await UserRepository(app.state.database.pool).get_user_by_email(email)
+    assert user.code_created_at > first_code_created_at
+    assert user.activation_code != first_activation_code
+
+    activation_code = extract_activation_code(respx_mock.calls.last.request)
+    assert activation_code == user.activation_code
