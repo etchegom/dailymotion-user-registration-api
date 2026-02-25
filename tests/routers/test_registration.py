@@ -275,7 +275,7 @@ async def test_resend_activation_code_successful(app, async_client, respx_mock):
 
 
 @pytest.mark.asyncio
-async def test_basic_auth(async_client, respx_mock):
+async def test_basic_auth_protection(async_client, respx_mock):
     respx_mock.post(settings.email_api_url).mock(return_value=Response(200))
 
     email = fake.email()
