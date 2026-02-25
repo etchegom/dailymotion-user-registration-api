@@ -116,6 +116,7 @@ docker compose down -v
 | `POSTGRES_PORT` | `5432` | PostgreSQL port |
 | `EMAIL_API_URL` | *(required)* | URL of the email HTTP API (`http://mailer:8001/send` in Docker) |
 | `EMAIL_API_TIMEOUT_SECONDS` | `5` | Timeout for email API calls |
+| `CODE_TTL_SECONDS` | `60` | Time to live of an activation code, in seconds |
 
 ---
 

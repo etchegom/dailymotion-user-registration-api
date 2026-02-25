@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -12,6 +13,8 @@ from app.exceptions import AppError
 from app.routers import health_router
 from app.routers import registration_router
 from app.settings import settings
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -32,6 +35,10 @@ def add_exception_handlers(app: FastAPI) -> None:
         content = {"detail": exc.message}
         if hasattr(exc, "code") and exc.code is not None:
             content["code"] = exc.code
+            if exc.status_code >= 500:
+                logger.error(f"Server error: {exc.message}", exc_info=exc)
+            if exc.status_code == 422:
+                logger.warning(f"Validation error: {exc.message}", exc_info=exc)
         return JSONResponse(status_code=exc.status_code, content=content)
 
 
