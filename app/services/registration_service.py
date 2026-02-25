@@ -63,3 +63,19 @@ class RegistrationService:
             raise ActivationCodeExpiredError()
 
         await self._user_repository.activate_user(user.id)
+
+    async def resend_activation(self, email: str, password: str) -> None:
+        user = await self._user_repository.get_user_by_email(email)
+        if user is None or not check_password(password, user.password_hash):
+            raise InvalidCredentialsError()
+
+        if user.is_active:
+            return
+
+        activation_code = generate_activation_code()
+
+        async with self._user_repository.transaction() as conn:
+            await self._user_repository.update_activation_code(
+                user_id=user.id, activation_code=activation_code, conn=conn
+            )
+            await self._email_gateway.send_activation_code(email=user.email, code=activation_code)

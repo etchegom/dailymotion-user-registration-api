@@ -56,3 +56,19 @@ class UserRepository:
         WHERE id = $1
         """
         await self._db_pool.execute(query, user_id)
+
+    async def update_activation_code(
+        self,
+        user_id: int,
+        activation_code: str,
+        *,
+        conn: asyncpg.Connection | None = None,
+    ) -> None:
+        now = datetime.now(timezone.utc)
+        query = """
+        UPDATE users
+        SET activation_code = $1, code_created_at = $2
+        WHERE id = $3
+        """
+        executor = conn or self._db_pool
+        await executor.execute(query, activation_code, now, user_id)
