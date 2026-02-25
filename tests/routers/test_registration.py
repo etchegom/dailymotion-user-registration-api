@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import base64
+import json
+import re
+
 import pytest
 from faker import Faker
 from fastapi import status
@@ -11,20 +15,42 @@ from app.settings import settings
 fake = Faker()
 
 
+def build_basic_auth(email: str, password: str) -> str:
+    token = base64.b64encode(f"{email}:{password}".encode("utf-8")).decode("utf-8")
+    return f"Basic {token}"
+
+
 @pytest.mark.asyncio
-async def test_register_user(async_client, respx_mock):
+async def test_register_user_flow_successful(async_client, respx_mock):
     respx_mock.post(settings.email_api_url).mock(return_value=Response(200))
 
     email = fake.email()
     password = fake.password(special_chars=True, digits=True, upper_case=True, lower_case=True)
 
-    response = await async_client.post("/api/users/", json={"email": email, "password": password})
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": email, "password": password},
+    )
 
-    assert response.status_code == status.HTTP_201_CREATED, response.text
-
+    assert response.status_code == status.HTTP_201_CREATED
     payload = response.json()
     assert payload["email"] == email
     assert payload["is_active"] is False
+
+    # Extract code from email body "Your activation code is 1234"
+    email_request = respx_mock.calls.last.request
+    email_body = json.loads(email_request.content)["body"]
+    activation_code = re.search(r"\d{4}", email_body).group()
+
+    response = await async_client.post(
+        "/api/users/activate",
+        json={"code": activation_code},
+        headers={"Authorization": build_basic_auth(email, password)},
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    payload = response.json()
+    assert payload["message"] == "User activated successfully."
 
 
 @pytest.mark.asyncio

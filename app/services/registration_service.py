@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+from app.exceptions import InvalidCredentialsError
 from app.exceptions import UserAlreadyExistsError
+from app.security import check_password
 from app.security import generate_activation_code
 from app.security import hash_password
 from app.services.email_gateway import EmailGateway
@@ -36,3 +38,10 @@ class RegistrationService:
             await self._email_gateway.send_activation_code(email=email, code=activation_code)
 
         return user
+
+    async def activate_user(self, email: str, password: str, code: str) -> None:
+        user = await self._user_repository.get_user_by_email(email)
+        if user is None or not check_password(password, user.password_hash):
+            raise InvalidCredentialsError()
+
+        # TODO: to finish

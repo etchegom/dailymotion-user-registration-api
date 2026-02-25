@@ -27,3 +27,12 @@ class MailerServiceError(AppError):
             message="Mailer service error",
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
         )
+
+
+class InvalidCredentialsError(AppError):
+    def __init__(self) -> None:
+        super().__init__(
+            code="invalid_credentials",
+            message="Invalid email or password",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+        )
