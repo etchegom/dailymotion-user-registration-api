@@ -37,3 +37,14 @@ async def activate_user(
         email=credentials.username, password=credentials.password, code=body.code
     )
     return {"message": "User activated successfully."}
+
+
+@router.post(
+    "/resend-activation", response_model=ActivateUserResponse, status_code=status.HTTP_200_OK
+)
+async def resend_activation(
+    credentials: HTTPBasicCredentials = Depends(security),
+    service: RegistrationService = Depends(get_registration_service),
+) -> dict:
+    await service.resend_activation(email=credentials.username, password=credentials.password)
+    return {"message": "Activation code updated and sent successfully."}
