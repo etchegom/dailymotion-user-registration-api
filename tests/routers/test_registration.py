@@ -272,3 +272,30 @@ async def test_resend_activation_code_successful(app, async_client, respx_mock):
 
     activation_code = extract_activation_code(respx_mock.calls.last.request)
     assert activation_code == user.activation_code
+
+
+@pytest.mark.asyncio
+async def test_basic_auth(async_client, respx_mock):
+    respx_mock.post(settings.email_api_url).mock(return_value=Response(200))
+
+    email = fake.email()
+    password = fake.password(special_chars=True, digits=True, upper_case=True, lower_case=True)
+
+    response = await async_client.post(
+        "/api/users/",
+        json={"email": email, "password": password},
+    )
+    assert response.status_code == status.HTTP_201_CREATED
+
+    response = await async_client.post(
+        "/api/users/activate",
+        json={"code": "anycode"},
+        headers={"Authorization": build_basic_auth(email, "wrongpassword")},
+    )
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+    response = await async_client.post(
+        "/api/users/resend-activation",
+        headers={"Authorization": build_basic_auth(email, "wrongpassword")},
+    )
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
