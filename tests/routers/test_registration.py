@@ -219,17 +219,18 @@ async def test_register_user_expired_code(async_client, respx_mock):
     email = fake.email()
     password = fake.password(special_chars=True, digits=True, upper_case=True, lower_case=True)
 
-    response = await async_client.post(
-        "/api/users/",
-        json={"email": email, "password": password},
-    )
+    base_now = datetime.now(timezone.utc)
+    with freeze_time(base_now) as frozen_time:
+        response = await async_client.post(
+            "/api/users/",
+            json={"email": email, "password": password},
+        )
 
-    assert response.status_code == status.HTTP_201_CREATED
+        assert response.status_code == status.HTTP_201_CREATED
 
-    activation_code = extract_activation_code(respx_mock.calls.last.request)
+        activation_code = extract_activation_code(respx_mock.calls.last.request)
 
-    now = datetime.now(timezone.utc)
-    with freeze_time(now + timedelta(seconds=settings.code_ttl_seconds + 1)):
+        frozen_time.move_to(base_now + timedelta(seconds=settings.code_ttl_seconds + 1))
         response = await async_client.post(
             "/api/users/activate",
             json={"code": activation_code},
