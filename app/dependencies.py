@@ -32,4 +32,5 @@ def get_registration_service(
     return RegistrationService(
         user_repository=user_repository,
         email_gateway=email_gateway,
+        code_ttl_seconds=settings.code_ttl_seconds,
     )

@@ -16,7 +16,6 @@ class RegisterUserRequest(BaseModel):
     @field_validator("password")
     @classmethod
     def password_complexity(cls, v: str) -> str:
-        # check password length here
         if len(v) < 8 or len(v) > 128:
             raise ValueError("Password must be between 8 and 128 characters long.")
 
@@ -32,3 +31,11 @@ class RegisterUserResponse(BaseModel):
     id: int
     email: EmailStr
     is_active: bool
+
+
+class ActivateUserRequest(BaseModel):
+    code: str
+
+
+class ActivateUserResponse(BaseModel):
+    message: str
