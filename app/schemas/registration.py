@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from pydantic import EmailStr
 from pydantic import field_validator
 
-PASSWORD_PATTERN = re.compile(r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).+$")
+PASSWORD_PATTERN = re.compile(r"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9])[ -~]+$")
 
 
 class RegisterUserRequest(BaseModel):
